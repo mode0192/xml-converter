@@ -9,7 +9,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
 
@@ -23,21 +22,21 @@ export function AppSidebar() {
   const { open } = useSidebar();
 
   return (
-    <Sidebar className="border-r border-border">
-      <SidebarContent className="pt-4">
+    <Sidebar className="border-r border-border bg-card">
+      <SidebarContent className="pt-4 bg-card">
         {/* Logo/Header */}
         <div className="px-4 mb-6">
           {open ? (
-            <h2 className="text-xl font-bold text-primary">XML Tools</h2>
+            <h2 className="text-xl font-bold text-foreground">XML Tools</h2>
           ) : (
-            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-primary/20 flex items-center justify-center">
               <FileCode className="h-5 w-5 text-primary" />
             </div>
           )}
         </div>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-muted-foreground">Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => (
@@ -48,8 +47,8 @@ export function AppSidebar() {
                       end
                       className={({ isActive }) =>
                         isActive
-                          ? "bg-primary/10 text-primary font-medium"
-                          : "hover:bg-accent"
+                          ? "bg-primary/20 text-primary font-medium border-l-2 border-primary"
+                          : "hover:bg-accent text-foreground"
                       }
                     >
                       <item.icon className="h-4 w-4" />
