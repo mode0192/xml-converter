@@ -19,6 +19,7 @@ import {
   X,
   AlertTriangle
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { EntryItem } from "@/components/EntryItem";
@@ -572,11 +573,11 @@ export function XmlConverter() {
           <CardContent className="p-4 md:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-2xl md:text-3xl font-bold text-foreground">{entries.length}</div>
+                <div className="text-2xl md:text-3xl font-bold text-white">{entries.length}</div>
                 <div className="text-xs md:text-sm text-muted-foreground mt-1">Total Entries</div>
               </div>
-              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                <svg className="h-6 w-6 text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div className="h-12 w-12 rounded-full bg-white/10 flex items-center justify-center">
+                <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </div>
@@ -831,6 +832,9 @@ export function XmlConverter() {
                 onCheckedChange={(checked) => setFilterMultiActivity(checked as boolean)}
               />
               <Label htmlFor="filterMultiActivity" className="cursor-pointer text-sm">Multi-Activity entries</Label>
+              <Badge variant="outline" className="bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20">
+                {multiActivityCount}
+              </Badge>
             </div>
             <div className="flex items-center gap-2">
               <Checkbox
@@ -839,6 +843,9 @@ export function XmlConverter() {
                 onCheckedChange={(checked) => setFilterNewXml(checked as boolean)}
               />
               <Label htmlFor="filterNewXml" className="cursor-pointer text-sm">New XML entries</Label>
+              <Badge variant="outline" className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20">
+                {newXmlCount}
+              </Badge>
             </div>
             <div className="flex items-center gap-2">
               <Checkbox
@@ -847,6 +854,9 @@ export function XmlConverter() {
                 onCheckedChange={(checked) => setFilterManual(checked as boolean)}
               />
               <Label htmlFor="filterManual" className="cursor-pointer text-sm">Manual entries</Label>
+              <Badge variant="outline" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20">
+                {manualCount}
+              </Badge>
             </div>
             <div className="flex items-center gap-2">
               <Checkbox
@@ -855,6 +865,9 @@ export function XmlConverter() {
                 onCheckedChange={(checked) => setFilterDuplicates(checked as boolean)}
               />
               <Label htmlFor="filterDuplicates" className="cursor-pointer text-sm">Duplicates only</Label>
+              <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20">
+                {duplicateCount}
+              </Badge>
             </div>
           </div>
 
