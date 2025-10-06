@@ -179,6 +179,7 @@ export function XmlConverter() {
     const updatedEntries = [...entries];
     const updatedOriginal = [...originalOrder];
     let hasError = false;
+    let detectedButExisting = 0; // Track entries that were detected but already exist
 
     // Check if user is trying to use manual entry method
     const isUsingManualEntry = packageName || activityName || drawableName;
@@ -285,6 +286,8 @@ export function XmlConverter() {
               if (!updatedEntries[existingIndex].activities.includes(activity)) {
                 updatedEntries[existingIndex].activities.push(activity);
                 addedCount++;
+              } else {
+                detectedButExisting++;
               }
             }
           } else {
@@ -313,6 +316,8 @@ export function XmlConverter() {
       setOriginalOrder(updatedOriginal);
       generateOutput(updatedEntries);
       toast.success(`Added ${addedCount} ${addedCount === 1 ? 'activity' : 'activities'}!`);
+    } else if (detectedButExisting > 0) {
+      toast.error(`All ${detectedButExisting} ${detectedButExisting === 1 ? 'entry' : 'entries'} already exist`);
     } else {
       toast.error("Please provide either manual entry fields or XML");
     }
