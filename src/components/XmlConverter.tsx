@@ -76,7 +76,73 @@ export function XmlConverter() {
       return '<resources>\n' + itemMatches.join('\n') + '\n</resources>';
     return text;
   };
-
+  
+  // Parse icon/adaptation format
+  const parseIconAdaptationFormat = (xmlText: string): Array<{ package: string; activity: string; drawable: string }> => {
+    const parsedEntries: Array<{ package: string; activity: string; drawable: string }> = [];
+    
+    try {
+      const cleanedXml = extractXmlFromText(xmlText);
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(cleanedXml, 'text/xml');
+      
+      if (!xmlDoc.querySelector('parsererror')) {
+        const icons = xmlDoc.getElementsByTagName('icon');
+        const adaptations = xmlDoc.getElementsByTagName('adaptation');
+        
+        // Match icon/adaptation pairs
+        for (let i = 0; i < Math.min(icons.length, adaptations.length); i++) {
+          const icon = icons[i];
+          const adaptation = adaptations[i];
+          
+          const drawable = icon.getAttribute('drawable') || icon.getAttribute('name');
+          const packageName = adaptation.getAttribute('packageName');
+          const startActivity = adaptation.getAttribute('startActivity');
+          
+          if (drawable && packageName && startActivity) {
+            parsedEntries.push({
+              package: packageName,
+              activity: startActivity,
+              drawable: drawable
+            });
+          }
+        }
+      }
+    } catch (e) {
+      // Fallback to regex if XML parsing fails
+    }
+    
+    // Regex fallback for icon/adaptation pairs
+    if (parsedEntries.length === 0) {
+      const iconRegex = /<icon[^>]*(?:drawable|name)="([^"]+)"[^>]*\/>/gi;
+      const adaptationRegex = /<adaptation[^>]*packageName="([^"]+)"[^>]*startActivity="([^"]+)"[^>]*\/>/gi;
+      
+      const iconMatches: string[] = [];
+      const adaptationMatches: Array<{ package: string; activity: string }> = [];
+      
+      let iconMatch;
+      while ((iconMatch = iconRegex.exec(xmlText)) !== null) {
+        iconMatches.push(iconMatch[1]);
+      }
+      
+      let adaptMatch;
+      while ((adaptMatch = adaptationRegex.exec(xmlText)) !== null) {
+        adaptationMatches.push({ package: adaptMatch[1], activity: adaptMatch[2] });
+      }
+      
+      // Match them together
+      for (let i = 0; i < Math.min(iconMatches.length, adaptationMatches.length); i++) {
+        parsedEntries.push({
+          drawable: iconMatches[i],
+          package: adaptationMatches[i].package,
+          activity: adaptationMatches[i].activity
+        });
+      }
+    }
+    
+    return parsedEntries;
+  };
+  
   const generateOutput = (entriesList: XmlEntry[]) => {
     let output = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<resources>\n\n    <category type="Custom" name="Apps Supported" />\n\n`;
     
@@ -126,33 +192,42 @@ export function XmlConverter() {
 
     const parsedEntries: Array<{ package: string; activity: string; drawable: string; type: 'auto' }> = [];
     
-    try {
-      const cleanedXml = extractXmlFromText(inputXml);
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(cleanedXml, 'text/xml');
-      
-      if (xmlDoc.querySelector('parsererror')) throw new Error('XML Parse Error');
-      
-      const items = xmlDoc.getElementsByTagName('item');
-      for (let item of items) {
-        const component = item.getAttribute('component');
-        const drawable = item.getAttribute('drawable');
+    // Try parsing icon/adaptation format first
+    const iconAdaptationEntries = parseIconAdaptationFormat(inputXml);
+    if (iconAdaptationEntries.length > 0) {
+      iconAdaptationEntries.forEach(entry => {
+        parsedEntries.push({ ...entry, type: 'auto' });
+      });
+    } else {
+      // Fall back to ComponentInfo format
+      try {
+        const cleanedXml = extractXmlFromText(inputXml);
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(cleanedXml, 'text/xml');
         
-        if (component && drawable) {
-          const parsed = parseComponentInfo(component);
-          if (parsed) {
-            parsedEntries.push({ ...parsed, drawable, type: 'auto' });
+        if (xmlDoc.querySelector('parsererror')) throw new Error('XML Parse Error');
+        
+        const items = xmlDoc.getElementsByTagName('item');
+        for (let item of items) {
+          const component = item.getAttribute('component');
+          const drawable = item.getAttribute('drawable');
+          
+          if (component && drawable) {
+            const parsed = parseComponentInfo(component);
+            if (parsed) {
+              parsedEntries.push({ ...parsed, drawable, type: 'auto' });
+            }
           }
         }
-      }
-    } catch (e) {
-      const itemRegex = /<item[^>]*component="(ComponentInfo\{[^}]+\})"[^>]*drawable="([^"]+)"[^>]*\/>/gi;
-      let match;
-      
-      while ((match = itemRegex.exec(inputXml)) !== null) {
-        const parsed = parseComponentInfo(match[1]);
-        if (parsed) {
-          parsedEntries.push({ ...parsed, drawable: match[2], type: 'auto' });
+      } catch (e) {
+        const itemRegex = /<item[^>]*component="(ComponentInfo\{[^}]+\})"[^>]*drawable="([^"]+)"[^>]*\/>/gi;
+        let match;
+        
+        while ((match = itemRegex.exec(inputXml)) !== null) {
+          const parsed = parseComponentInfo(match[1]);
+          if (parsed) {
+            parsedEntries.push({ ...parsed, drawable: match[2], type: 'auto' });
+          }
         }
       }
     }
@@ -239,34 +314,43 @@ export function XmlConverter() {
     if (newXml.trim()) {
       const parsedXmlEntries: Array<{ package: string; activity: string; drawable: string; type: 'newXml' }> = [];
       
-      try {
-        const cleanedXml = extractXmlFromText(newXml);
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(cleanedXml, 'text/xml');
-        
-        if (xmlDoc.querySelector('parsererror')) throw new Error('XML Parse Error');
-        
-        const items = xmlDoc.getElementsByTagName('item');
-        for (let item of items) {
-          const component = item.getAttribute('component');
-          const drawable = item.getAttribute('drawable');
+      // Try parsing icon/adaptation format first
+      const iconAdaptationEntries = parseIconAdaptationFormat(newXml);
+      if (iconAdaptationEntries.length > 0) {
+        iconAdaptationEntries.forEach(entry => {
+          parsedXmlEntries.push({ ...entry, type: 'newXml' });
+        });
+      } else {
+        // Fall back to ComponentInfo format
+        try {
+          const cleanedXml = extractXmlFromText(newXml);
+          const parser = new DOMParser();
+          const xmlDoc = parser.parseFromString(cleanedXml, 'text/xml');
           
-          if (component && drawable) {
-            const parsed = parseComponentInfo(component);
-            if (parsed) {
-              parsedXmlEntries.push({ ...parsed, drawable, type: 'newXml' });
+          if (xmlDoc.querySelector('parsererror')) throw new Error('XML Parse Error');
+          
+          const items = xmlDoc.getElementsByTagName('item');
+          for (let item of items) {
+            const component = item.getAttribute('component');
+            const drawable = item.getAttribute('drawable');
+            
+            if (component && drawable) {
+              const parsed = parseComponentInfo(component);
+              if (parsed) {
+                parsedXmlEntries.push({ ...parsed, drawable, type: 'newXml' });
+              }
             }
           }
-        }
-      } catch (e) {
-        const itemRegex = /<item[^>]*component="(ComponentInfo\{[^}]+\})"[^>]*drawable="([^"]+)"[^>]*\/>/gi;
-        let match;
-        
-        while ((match = itemRegex.exec(newXml)) !== null) {
-          const parsed = parseComponentInfo(match[1]);
-          if (parsed) {
-            const drawable = match[2];
-            parsedXmlEntries.push({ ...parsed, drawable, type: 'newXml' });
+        } catch (e) {
+          const itemRegex = /<item[^>]*component="(ComponentInfo\{[^}]+\})"[^>]*drawable="([^"]+)"[^>]*\/>/gi;
+          let match;
+          
+          while ((match = itemRegex.exec(newXml)) !== null) {
+            const parsed = parseComponentInfo(match[1]);
+            if (parsed) {
+              const drawable = match[2];
+              parsedXmlEntries.push({ ...parsed, drawable, type: 'newXml' });
+            }
           }
         }
       }
