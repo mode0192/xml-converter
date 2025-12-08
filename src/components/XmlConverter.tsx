@@ -147,10 +147,12 @@ export function XmlConverter() {
     let output = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<resources>\n\n    <category type="Custom" name="Apps Supported" />\n\n`;
     
     for (let entry of entriesList) {
-      // Generate an icon/adaptation pair for each activity
+      // Generate one icon followed by all its adaptations
+      output += `    <icon name="${entry.drawable}" drawable="${entry.drawable}" tags="[]" />\n`;
       for (let activity of entry.activities) {
-        output += `    <icon name="${entry.drawable}" drawable="${entry.drawable}" tags="[]" />\n    <adaptation packageName="${entry.package}" startActivity="${activity}" />\n\n`;
+        output += `    <adaptation packageName="${entry.package}" startActivity="${activity}" />\n`;
       }
+      output += '\n';
     }
     
     output += '</resources>';
