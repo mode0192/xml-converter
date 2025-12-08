@@ -77,7 +77,7 @@ export function XmlConverter() {
     return text;
   };
   
-  // Parse icon/adaptation format
+  // Parse icon/adaptation format - properly handles multiple adaptations per icon
   const parseIconAdaptationFormat = (xmlText: string): Array<{ package: string; activity: string; drawable: string }> => {
     const parsedEntries: Array<{ package: string; activity: string; drawable: string }> = [];
     
@@ -87,24 +87,26 @@ export function XmlConverter() {
       const xmlDoc = parser.parseFromString(cleanedXml, 'text/xml');
       
       if (!xmlDoc.querySelector('parsererror')) {
-        const icons = xmlDoc.getElementsByTagName('icon');
-        const adaptations = xmlDoc.getElementsByTagName('adaptation');
-        
-        // Match icon/adaptation pairs
-        for (let i = 0; i < Math.min(icons.length, adaptations.length); i++) {
-          const icon = icons[i];
-          const adaptation = adaptations[i];
+        const resources = xmlDoc.querySelector('resources');
+        if (resources) {
+          const children = Array.from(resources.children);
+          let currentDrawable: string | null = null;
           
-          const drawable = icon.getAttribute('drawable') || icon.getAttribute('name');
-          const packageName = adaptation.getAttribute('packageName');
-          const startActivity = adaptation.getAttribute('startActivity');
-          
-          if (drawable && packageName && startActivity) {
-            parsedEntries.push({
-              package: packageName,
-              activity: startActivity,
-              drawable: drawable
-            });
+          for (const child of children) {
+            if (child.tagName.toLowerCase() === 'icon') {
+              currentDrawable = child.getAttribute('drawable') || child.getAttribute('name');
+            } else if (child.tagName.toLowerCase() === 'adaptation' && currentDrawable) {
+              const packageName = child.getAttribute('packageName');
+              const startActivity = child.getAttribute('startActivity');
+              
+              if (packageName && startActivity) {
+                parsedEntries.push({
+                  package: packageName,
+                  activity: startActivity,
+                  drawable: currentDrawable
+                });
+              }
+            }
           }
         }
       }
@@ -112,31 +114,33 @@ export function XmlConverter() {
       // Fallback to regex if XML parsing fails
     }
     
-    // Regex fallback for icon/adaptation pairs
+    // Regex fallback - parse in order to handle multiple adaptations per icon
     if (parsedEntries.length === 0) {
-      const iconRegex = /<icon[^>]*(?:drawable|name)="([^"]+)"[^>]*\/>/gi;
-      const adaptationRegex = /<adaptation[^>]*packageName="([^"]+)"[^>]*startActivity="([^"]+)"[^>]*\/>/gi;
+      const tagRegex = /<(icon|adaptation)[^>]*(?:drawable|name|packageName)="([^"]*)"[^>]*(?:startActivity="([^"]*)")?[^>]*\/>/gi;
+      let currentDrawable: string | null = null;
+      let match;
       
-      const iconMatches: string[] = [];
-      const adaptationMatches: Array<{ package: string; activity: string }> = [];
-      
-      let iconMatch;
-      while ((iconMatch = iconRegex.exec(xmlText)) !== null) {
-        iconMatches.push(iconMatch[1]);
-      }
-      
-      let adaptMatch;
-      while ((adaptMatch = adaptationRegex.exec(xmlText)) !== null) {
-        adaptationMatches.push({ package: adaptMatch[1], activity: adaptMatch[2] });
-      }
-      
-      // Match them together
-      for (let i = 0; i < Math.min(iconMatches.length, adaptationMatches.length); i++) {
-        parsedEntries.push({
-          drawable: iconMatches[i],
-          package: adaptationMatches[i].package,
-          activity: adaptationMatches[i].activity
-        });
+      while ((match = tagRegex.exec(xmlText)) !== null) {
+        const tagName = match[1].toLowerCase();
+        
+        if (tagName === 'icon') {
+          // Extract drawable from icon tag
+          const drawableMatch = match[0].match(/(?:drawable|name)="([^"]+)"/i);
+          if (drawableMatch) {
+            currentDrawable = drawableMatch[1];
+          }
+        } else if (tagName === 'adaptation' && currentDrawable) {
+          const pkgMatch = match[0].match(/packageName="([^"]+)"/i);
+          const actMatch = match[0].match(/startActivity="([^"]+)"/i);
+          
+          if (pkgMatch && actMatch) {
+            parsedEntries.push({
+              drawable: currentDrawable,
+              package: pkgMatch[1],
+              activity: actMatch[1]
+            });
+          }
+        }
       }
     }
     
